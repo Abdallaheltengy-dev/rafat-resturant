@@ -1,0 +1,1431 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>مطعم رأفت - نظام الحسابات</title>
+    
+    <!-- وسوم iOS / PWA لتحسين تجربة الآيفون وإمكانية الإضافة للشاشة الرئيسية -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="مطعم رأفت">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="theme-color" content="#ea580c">
+
+    <!-- خط القاهرة العربي من Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- مكتبة Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        cairo: ['Cairo', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#fff7ed',
+                            100: '#ffedd5',
+                            500: '#f97316',
+                            600: '#ea580c',
+                            700: '#c2410c',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- أيقونات FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+    <style>
+        /* تخصيصات أساسية لتجربة آيفون مثالية */
+        * {
+            -webkit-tap-highlight-color: transparent;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Cairo', sans-serif;
+            background-color: #f8fafc;
+            color: #1e293b;
+            overscroll-behavior-y: none;
+            padding-bottom: env(safe-area-inset-bottom, 20px);
+        }
+        /* منع التكبير التلقائي في متصفح Safari على الآيفون عند التركيز على الحقول */
+        input, select, textarea {
+            font-size: 16px !important;
+        }
+        /* دعم الحواف الآمنة في الآيفون (Notch / Dynamic Island) */
+        .safe-top {
+            padding-top: max(12px, env(safe-area-inset-top));
+        }
+        .safe-bottom {
+            padding-bottom: max(12px, env(safe-area-inset-bottom));
+        }
+        /* إخفاء شريط التمرير مع الحفاظ على التمرير */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        /* تأثيرات الانتقال للنوافذ المنبثقة */
+        .modal-backdrop {
+            transition: opacity 0.2s ease-out;
+        }
+        .modal-panel {
+            transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased selection:bg-orange-200">
+
+    <!-- ================= شاشة تسجيل الدخول (Login Screen) ================= -->
+    <div id="loginScreen" class="fixed inset-0 z-[100] bg-gradient-to-br from-slate-900 via-slate-800 to-orange-950 flex items-center justify-center p-4">
+        <div class="w-full max-w-sm bg-white rounded-3xl p-6 shadow-2xl space-y-5">
+            <div class="text-center space-y-2">
+                <div class="w-20 h-20 mx-auto rounded-3xl bg-gradient-to-l from-orange-600 to-amber-500 text-white flex items-center justify-center shadow-lg shadow-orange-200 overflow-hidden border-4 border-orange-50">
+                    <img id="loginLogoImg" src="" alt="لوجو مطعم رأفت" class="w-full h-full object-cover hidden">
+                    <i id="loginDefaultIcon" class="fa-solid fa-utensils text-3xl"></i>
+                </div>
+                <h1 class="text-xl font-extrabold text-slate-800">مطعم رأفت</h1>
+                <p class="text-xs text-slate-500 font-medium">سجّل الدخول للوصول إلى نظام الحسابات</p>
+            </div>
+
+            <form onsubmit="handleLoginSubmit(event)" class="space-y-3.5">
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 mb-1.5">اسم المستخدم</label>
+                    <div class="relative">
+                        <i class="fa-regular fa-user absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
+                        <input type="text" id="loginUsernameInput" required autocomplete="username" placeholder="أدخل اسم المستخدم" class="w-full bg-slate-50 border border-slate-200 rounded-xl pr-10 pl-3 py-3 text-slate-800 focus:outline-none focus:ring-2 focus:ring-orange-500">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 mb-1.5">كلمة المرور</label>
+                    <div class="relative">
+                        <i class="fa-solid fa-lock absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
+                        <input type="password" id="loginPasswordInput" required autocomplete="current-password" placeholder="أدخل كلمة المرور" class="w-full bg-slate-50 border border-slate-200 rounded-xl pr-10 pl-10 py-3 text-slate-800 focus:outline-none focus:ring-2 focus:ring-orange-500">
+                        <button type="button" onclick="togglePasswordVisibility('loginPasswordInput', this)" class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1">
+                            <i class="fa-regular fa-eye"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div id="loginErrorMsg" class="hidden bg-red-50 text-red-600 text-xs font-bold p-2.5 rounded-xl text-center border border-red-100">
+                    اسم المستخدم أو كلمة المرور غير صحيحة
+                </div>
+
+                <button type="submit" class="w-full bg-gradient-to-l from-orange-600 to-amber-500 hover:from-orange-700 hover:to-amber-600 active:scale-[0.98] transition text-white font-extrabold py-3.5 rounded-xl shadow-lg shadow-orange-200 flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-right-to-bracket"></i>
+                    <span>دخول للبرنامج</span>
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- حاوية التطبيق الرئيسية -->
+    <div id="app" class="max-w-lg mx-auto min-h-screen bg-slate-50 relative flex flex-col shadow-xl hidden">
+
+        <!-- الهيدر العلوي -->
+        <header class="sticky top-0 z-30 bg-gradient-to-l from-orange-600 to-amber-500 text-white shadow-md safe-top px-4 pb-3 rounded-b-3xl">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <!-- زر رفع وتغيير اللوجو -->
+                    <label for="logoUploadInput" class="relative cursor-pointer group shrink-0" title="اضغط لتغيير لوجو المطعم">
+                        <div class="w-12 h-12 rounded-2xl bg-white/20 backdrop-blur-sm border-2 border-white/60 overflow-hidden flex items-center justify-center shadow-inner">
+                            <img id="restaurantLogoImg" src="" alt="لوجو مطعم رأفت" class="w-full h-full object-cover hidden">
+                            <i id="defaultLogoIcon" class="fa-solid fa-utensils text-xl text-white"></i>
+                        </div>
+                        <span class="absolute -bottom-1 -left-1 w-5 h-5 bg-white text-orange-600 rounded-full flex items-center justify-center text-[10px] shadow">
+                            <i class="fa-solid fa-camera"></i>
+                        </span>
+                    </label>
+                <!-- أزرار الهيدر: تثبيت + إعدادات + قفل -->
+                <div class="flex items-center gap-1.5">
+                    <button onclick="openModal('installHelpModal')" class="bg-white/20 hover:bg-white/30 active:scale-95 transition text-white px-2.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1 backdrop-blur-sm" title="تثبيت على الآيفون">
+                        <i class="fa-brands fa-apple text-sm"></i>
+                        <span class="hidden sm:inline">تثبيت</span>
+                    </button>
+                    <button onclick="openSettingsModal()" class="bg-white/20 hover:bg-white/30 active:scale-95 transition text-white w-9 h-9 rounded-xl flex items-center justify-center backdrop-blur-sm" title="الإعدادات والنسخ الاحتياطي">
+                        <i class="fa-solid fa-gear text-sm"></i>
+                    </button>
+                    <button onclick="handleLogout()" class="bg-white/20 hover:bg-red-500/80 active:scale-95 transition text-white w-9 h-9 rounded-xl flex items-center justify-center backdrop-blur-sm" title="قفل وتسجيل الخروج">
+                        <i class="fa-solid fa-lock text-sm"></i>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- المحتوى الرئيسي للأقسام -->
+        <main class="flex-1 px-4 pt-4 pb-28 space-y-4 overflow-x-hidden">
+
+            <!-- ================= القسم 1: الرئيسية ================= -->
+            <section id="tab-home" class="tab-content space-y-4">
+                <!-- رسالة ترحيب وتاريخ اليوم -->
+                <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 flex items-center justify-between">
+                    <div>
+                        <p class="text-xs text-slate-400 font-semibold">أهلاً بك يا معلم رأفت 👋</p>
+                        <h2 id="todayDateDisplay" class="text-sm font-bold text-slate-700 mt-0.5">--</h2>
+                    </div>
+                    <div class="w-10 h-10 rounded-xl bg-orange-50 text-orange-600 flex items-center justify-center text-lg">
+                        <i class="fa-solid fa-calendar-day"></i>
+                    </div>
+                </div>
+
+                <!-- بطاقات الملخص المالي السريع -->
+                <div class="grid grid-cols-2 gap-3">
+                    <!-- إجمالي مستحقات العمال -->
+                    <div class="bg-gradient-to-br from-blue-600 to-indigo-600 text-white rounded-2xl p-4 shadow-md shadow-blue-200/60">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="w-9 h-9 rounded-xl bg-white/20 flex items-center justify-center">
+                                <i class="fa-solid fa-users text-base"></i>
+                            </span>
+                            <span id="homeWorkersCountBadge" class="text-[11px] bg-white/20 px-2 py-0.5 rounded-full font-bold">0 عامل</span>
+                        </div>
+                        <p class="text-xs text-blue-100 font-medium">مستحق للعمال</p>
+                        <p class="text-xl font-extrabold mt-0.5 leading-none">
+                            <span id="homeTotalWorkersDue">0</span>
+                            <span class="text-xs font-normal mr-0.5">ج.م</span>
+                        </p>
+                    </div>
+
+                    <!-- إجمالي مستحقات التجار -->
+                    <div class="bg-gradient-to-br from-emerald-600 to-teal-600 text-white rounded-2xl p-4 shadow-md shadow-emerald-200/60">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="w-9 h-9 rounded-xl bg-white/20 flex items-center justify-center">
+                                <i class="fa-solid fa-truck-field text-base"></i>
+                            </span>
+                            <span id="homeMerchantsCountBadge" class="text-[11px] bg-white/20 px-2 py-0.5 rounded-full font-bold">0 تاجر</span>
+                        </div>
+                        <p class="text-xs text-emerald-100 font-medium">متبقي للتجار</p>
+                        <p class="text-xl font-extrabold mt-0.5 leading-none">
+                            <span id="homeTotalMerchantsDue">0</span>
+                            <span class="text-xs font-normal mr-0.5">ج.م</span>
+                        </p>
+                    </div>
+                </div>
+
+                <!-- الإجمالي الكلي المطلوب دفعه -->
+                <div class="bg-white rounded-2xl p-4 shadow-sm border border-orange-100 flex items-center justify-between">
+                    <div>
+                        <p class="text-xs text-slate-500 font-semibold">إجمالي الالتزامات (عمال + تجار)</p>
+                        <p class="text-2xl font-extrabold text-orange-600 mt-1">
+                            <span id="homeGrandTotal">0</span> <span class="text-sm font-bold text-slate-500">ج.م</span>
+                        </p>
+                    </div>
+                    <div class="w-12 h-12 rounded-2xl bg-orange-50 text-orange-600 flex items-center justify-center text-xl">
+                        <i class="fa-solid fa-wallet"></i>
+                    </div>
+                </div>
+
+                <!-- أزرار الوصول السريع -->
+                <div>
+                    <h3 class="text-sm font-bold text-slate-700 mb-2.5 px-1">إجراءات سريعة</h3>
+                    <div class="grid grid-cols-2 gap-3">
+                        <button onclick="openAddWorkerModal()" class="bg-white hover:bg-blue-50 active:scale-[0.98] transition p-3.5 rounded-2xl border border-slate-200 shadow-sm flex items-center gap-3 text-right">
+                            <div class="w-10 h-10 rounded-xl bg-blue-100 text-blue-600 flex items-center justify-center shrink-0">
+                                <i class="fa-solid fa-user-plus"></i>
+                            </div>
+                            <div>
+                                <p class="text-sm font-bold text-slate-800">إضافة عامل</p>
+                                <p class="text-[11px] text-slate-400">حساب يومية جديد</p>
+                            </div>
+                        </button>
+
+                        <button onclick="openAddMerchantModal()" class="bg-white hover:bg-emerald-50 active:scale-[0.98] transition p-3.5 rounded-2xl border border-slate-200 shadow-sm flex items-center gap-3 text-right">
+                            <div class="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-600 flex items-center justify-center shrink-0">
+                                <i class="fa-solid fa-store"></i>
+                            </div>
+                            <div>
+                                <p class="text-sm font-bold text-slate-800">إضافة تاجر</p>
+                                <p class="text-[11px] text-slate-400">مورد أو بضاعة</p>
+                            </div>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- آخر 5 عمليات في السجل -->
+                <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100">
+                    <div class="flex items-center justify-between mb-3">
+                        <h3 class="text-sm font-bold text-slate-800">آخر العمليات المسجلة</h3>
+                        <button onclick="switchTab('logs')" class="text-xs font-bold text-orange-600 hover:underline">عرض الكل</button>
+                    </div>
+                    <div id="homeRecentLogs" class="space-y-2.5">
+                        <!-- يتم التعبئة بواسطة JavaScript -->
+                    </div>
+                </div>
+            </section>
+
+            <!-- ================= القسم 2: حسابات العمال ================= -->
+            <section id="tab-workers" class="tab-content hidden space-y-4">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h2 class="text-lg font-extrabold text-slate-800">حسابات العمال</h2>
+                        <p class="text-xs text-slate-500">اليوميات، الحضور، الخصومات والسلف</p>
+                    </div>
+                    <button onclick="openAddWorkerModal()" class="bg-blue-600 hover:bg-blue-700 active:scale-95 transition text-white px-4 py-2.5 rounded-xl text-sm font-bold shadow-md shadow-blue-200 flex items-center gap-2">
+                        <i class="fa-solid fa-plus"></i>
+                        <span>عامل جديد</span>
+                    </button>
+                </div>
+
+                <!-- قائمة العمال -->
+                <div id="workersListContainer" class="space-y-3">
+                    <!-- يتم التعبئة بواسطة JavaScript -->
+                </div>
+            </section>
+
+            <!-- ================= القسم 3: حسابات التجار ================= -->
+            <section id="tab-merchants" class="tab-content hidden space-y-4">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h2 class="text-lg font-extrabold text-slate-800">حسابات التجار</h2>
+                        <p class="text-xs text-slate-500">الفواتير، البضاعة، والدفعات المسددة</p>
+                    </div>
+                    <button onclick="openAddMerchantModal()" class="bg-emerald-600 hover:bg-emerald-700 active:scale-95 transition text-white px-4 py-2.5 rounded-xl text-sm font-bold shadow-md shadow-emerald-200 flex items-center gap-2">
+                        <i class="fa-solid fa-plus"></i>
+                        <span>تاجر جديد</span>
+                    </button>
+                </div>
+
+                <!-- قائمة التجار -->
+                <div id="merchantsListContainer" class="space-y-3">
+                    <!-- يتم التعبئة بواسطة JavaScript -->
+                </div>
+            </section>
+
+            <!-- ================= القسم 4: سجل العمليات ================= -->
+            <section id="tab-logs" class="tab-content hidden space-y-4">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h2 class="text-lg font-extrabold text-slate-800">سجل العمليات</h2>
+                        <p class="text-xs text-slate-500">موثق تلقائياً بالوقت والتاريخ</p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button onclick="copySummaryToClipboard()" class="bg-slate-800 hover:bg-slate-900 active:scale-95 transition text-white px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5" title="نسخ ملخص الحسابات">
+                            <i class="fa-regular fa-copy"></i>
+                            <span>نسخ ملخص</span>
+                        </button>
+                        <button onclick="requestClearLogs()" class="bg-red-50 hover:bg-red-100 text-red-600 active:scale-95 transition px-3 py-2 rounded-xl text-xs font-bold" title="مسح السجل">
+                            <i class="fa-regular fa-trash-can"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- شريط البحث والفلاتر -->
+                <div class="bg-white rounded-2xl p-3 shadow-sm border border-slate-100 space-y-2.5">
+                    <div class="relative">
+                        <i class="fa-solid fa-magnifying-glass absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+                        <input type="text" id="logSearchInput" oninput="renderLogs()" placeholder="ابحث باسم عامل أو تاجر..." class="w-full bg-slate-50 border border-slate-200 rounded-xl pr-10 pl-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500">
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button onclick="setLogFilter('all')" id="filter-all" class="log-filter-btn flex-1 py-2 rounded-xl text-xs font-bold bg-orange-600 text-white transition">الكل</button>
+                        <button onclick="setLogFilter('worker')" id="filter-worker" class="log-filter-btn flex-1 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 transition">العمال</button>
+                        <button onclick="setLogFilter('merchant')" id="filter-merchant" class="log-filter-btn flex-1 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 transition">التجار</button>
+                    </div>
+                </div>
+
+                <!-- قائمة السجل -->
+                <div id="logsListContainer" class="space-y-2.5">
+                    <!-- يتم التعبئة بواسطة JavaScript -->
+                </div>
+            </section>
+
+        </main>
+
+        <!-- شريط التنقل السفلي (Bottom Navigation Bar) -->
+        <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-lg bg-white/95 backdrop-blur-md border-t border-slate-200 z-40 safe-bottom shadow-[0_-4px_20px_rgba(0,0,0,0.05)]">
+            <div class="grid grid-cols-4 px-2 pt-2 pb-1">
+                <button onclick="switchTab('home')" id="nav-home" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-orange-600 font-bold transition">
+                    <i class="fa-solid fa-house text-lg mb-0.5"></i>
+                    <span class="text-[11px]">الرئيسية</span>
+                </button>
+                <button onclick="switchTab('workers')" id="nav-workers" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-400 font-medium transition">
+                    <i class="fa-solid fa-users text-lg mb-0.5"></i>
+                    <span class="text-[11px]">العمال</span>
+                </button>
+                <button onclick="switchTab('merchants')" id="nav-merchants" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-400 font-medium transition">
+                    <i class="fa-solid fa-truck-field text-lg mb-0.5"></i>
+                    <span class="text-[11px]">التجار</span>
+                </button>
+                <button onclick="switchTab('logs')" id="nav-logs" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-400 font-medium transition">
+                    <i class="fa-solid fa-clock-rotate-left text-lg mb-0.5"></i>
+                    <span class="text-[11px]">السجل</span>
+                </button>
+            </div>
+        </nav>
+    </div>
+
+    <!-- ================= النوافذ المنبثقة (Modals) ================= -->
+
+    <!-- 1. مودال إضافة عامل جديد -->
+    <div id="addWorkerModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-slate-900/50 backdrop-blur-sm modal-backdrop">
+        <div class="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl modal-panel space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <h3 class="text-base font-extrabold text-slate-800 flex items-center gap-2">
+                    <i class="fa-solid fa-user-plus text-blue-600"></i>
+                    إضافة عامل جديد
+                </h3>
+                <button onclick="closeModal('addWorkerModal')" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <form onsubmit="submitAddWorker(event)" class="space-y-3">
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 mb-1">اسم العامل *</label>
+                    <input type="text" id="workerNameInput" required placeholder="مثال: أحمد محمد" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 mb-1">الوظيفة / الدور</label>
+                    <input type="text" id="workerRoleInput" placeholder="مثال: شيف، كاشير، دليفري، مساعد" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 mb-1">الأجر اليومي (جنيه) *</label>
+                    <input type="number" id="workerDailyWageInput" required min="1" step="0.5" placeholder="مثال: 200" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+                <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 active:scale-[0.98] text-white font-bold py-3.5 rounded-xl shadow-lg shadow-blue-200 transition mt-2">
+                    حفظ العامل
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- 2. مودال خصم / سلفة لعامل -->
+    <div id="workerDeductionModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-slate-900/50 backdrop-blur-sm modal-backdrop">
+        <div class="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl modal-panel space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <div>
+                    <h3 class="text-base font-extrabold text-slate-800 flex items-center gap-2">
+                        <i class="fa-solid fa-minus-circle text-red-600"></i>
+                        تسجيل خصم أو سلفة
+                    </h3>
+                    <p id="deductionWorkerName" class="text-xs text-slate-500 mt-0.5">--</p>
+                </div>
+                <button onclick="closeModal('workerDeductionModal')" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <form onsubmit="submitWorkerDeduction(event)" class="space-y-3">
+                <input type="hidden" id="deductionWorkerId">
+                <div class="grid grid-cols-2 gap-2">
+                    <label class="cursor-pointer">
+                        <input type="radio" name="deductionType" value="خصم" checked class="peer sr-only">
+                        <div class="text-center py-2.5 rounded-xl border-2 border-slate-200 peer-checked:border-red-500 peer-checked:bg-red-50 peer-checked:text-red-700 font-bold text-sm transition">
+                            خصم إداري
+                        </div>
+                    </label>
+                    <label class="cursor-pointer">
+                        <input type="radio" name="deductionType" value="سلفة" class="peer sr-only">
+                        <div class="text-center py-2.5 rounded-xl border-2 border-slate-200 peer-checked:border-amber-500 peer-checked:bg-amber-50 peer-checked:text-amber-700 font-bold text-sm transition">
+                            سلفة مالية
+                        </div>
+                    </label>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 mb-1">المبلغ (جنيه) *</label>
+                    <input type="number" id="deductionAmountInput" required min="1" step="0.5" placeholder="مثال: 50" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-3 focus:outline-none focus:ring-2 focus:ring-red-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 mb-1">السبب / ملاحظة (اختياري)</label>
+                    <input type="text" id="deductionReasonInput" placeholder="مثال: تأخير، سلفة من المرتب" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-3 focus:outline-none focus:ring-2 focus:ring-red-500">
+                </div>
+                <button type="submit" class="w-full bg-red-600 hover:bg-red-700 active:scale-[0.98] text-white font-bold py-3.5 rounded-xl shadow-lg shadow-red-200 transition mt-2">
+                    تسجيل وخصم من الحساب
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- 3. مودال إضافة تاجر جديد -->
+    <div id="addMerchantModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-slate-900/50 backdrop-blur-sm modal-backdrop">
+        <div class="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl modal-panel space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <h3 class="text-base font-extrabold text-slate-800 flex items-center gap-2">
+                    <i class="fa-solid fa-store text-emerald-600"></i>
+                    إضافة تاجر جديد
+                </h3>
+                <button onclick="closeModal('addMerchantModal')" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <form onsubmit="submitAddMerchant(event)" class="space-y-3">
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 mb-1">اسم التاجر / المورد *</label>
+                    <input type="text" id="merchantNameInput" required placeholder="مثال: الحاج سيد للدواجن" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-3 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 mb-1">نوع البضاعة / التوريد</label>
+                    <input type="text" id="merchantCategoryInput" placeholder="مثال: لحوم، فراخ، خضار، زيوت" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-3 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 mb-1">رصيد سابق / مديونية حالية (جنيه)</label>
+                    <input type="number" id="merchantInitialDebtInput" min="0" step="0.5" value="0" placeholder="0" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-3 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                </div>
+                <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white font-bold py-3.5 rounded-xl shadow-lg shadow-emerald-200 transition mt-2">
+                    حفظ التاجر
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- 4. مودال عملية تاجر (فاتورة جديدة أو دفع مبلغ) -->
+    <div id="merchantActionModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-slate-900/50 backdrop-blur-sm modal-backdrop">
+        <div class="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl modal-panel space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <div>
+                    <h3 id="merchantActionTitle" class="text-base font-extrabold text-slate-800">--</h3>
+                    <p id="merchantActionSubtitle" class="text-xs text-slate-500 mt-0.5">--</p>
+                </div>
+                <button onclick="closeModal('merchantActionModal')" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <form onsubmit="submitMerchantAction(event)" class="space-y-3">
+                <input type="hidden" id="merchantActionId">
+                <input type="hidden" id="merchantActionType">
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 mb-1">المبلغ (جنيه) *</label>
+                    <input type="number" id="merchantActionAmountInput" required min="1" step="0.5" placeholder="أدخل المبلغ" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-3 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 mb-1">ملاحظة / تفاصيل (اختياري)</label>
+                    <input type="text" id="merchantActionNoteInput" placeholder="مثال: فاتورة رقم 105 أو دفعة نقدية" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-3 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                </div>
+                <button id="merchantActionSubmitBtn" type="submit" class="w-full text-white font-bold py-3.5 rounded-xl shadow-lg transition mt-2">
+                    تأكيد
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- 5. مودال التأكيد المخصص (بديل confirm) -->
+    <div id="confirmModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm modal-backdrop">
+        <div class="bg-white w-full max-w-sm rounded-3xl p-5 shadow-2xl text-center space-y-4">
+            <div class="w-14 h-14 rounded-2xl bg-red-50 text-red-600 mx-auto flex items-center justify-center text-2xl">
+                <i class="fa-solid fa-triangle-exclamation"></i>
+            </div>
+            <div>
+                <h3 id="confirmTitle" class="text-base font-extrabold text-slate-800">تأكيد العملية</h3>
+                <p id="confirmMessage" class="text-sm text-slate-500 mt-1">--</p>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5 pt-2">
+                <button onclick="closeModal('confirmModal')" class="py-3 rounded-xl bg-slate-100 text-slate-700 font-bold text-sm">إلغاء</button>
+                <button id="confirmOkBtn" class="py-3 rounded-xl bg-red-600 text-white font-bold text-sm shadow-md shadow-red-200">نعم، متأكد</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 6. مودال تعليمات تثبيت البرنامج على الآيفون -->
+    <div id="installHelpModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-slate-900/50 backdrop-blur-sm modal-backdrop">
+        <div class="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl modal-panel space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <h3 class="text-base font-extrabold text-slate-800 flex items-center gap-2">
+                    <i class="fa-brands fa-apple text-slate-900 text-xl"></i>
+                    تثبيت البرنامج على الآيفون
+                </h3>
+                <button onclick="closeModal('installHelpModal')" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <ol class="space-y-3 text-sm text-slate-600 list-decimal list-inside font-medium">
+                <li>افتح الصفحة دي من متصفح <strong class="text-slate-900">Safari</strong> على الآيفون.</li>
+                <li>اضغط على أيقونة <strong class="text-blue-600">المشاركة (Share)</strong> <i class="fa-solid fa-arrow-up-from-bracket text-blue-600 mx-1"></i> الموجودة أسفل الشاشة.</li>
+                <li>اختر من القائمة <strong class="text-slate-900">إضافة إلى الشاشة الرئيسية (Add to Home Screen)</strong>.</li>
+                <li>اضغط <strong class="text-blue-600">إضافة (Add)</strong>، وهيظهر معاك كأنه تطبيق عادي على تليفونك!</li>
+            </ol>
+            <button onclick="closeModal('installHelpModal')" class="w-full bg-slate-900 text-white font-bold py-3 rounded-xl">فهمت، تمام</button>
+        </div>
+    </div>
+
+    <!-- 7. مودال الإعدادات (تغيير بيانات الدخول + النسخ الاحتياطي) -->
+    <div id="settingsModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-slate-900/50 backdrop-blur-sm modal-backdrop">
+        <div class="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl modal-panel space-y-5 max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <h3 class="text-base font-extrabold text-slate-800 flex items-center gap-2">
+                    <i class="fa-solid fa-gear text-orange-600"></i>
+                    الإعدادات والأمان
+                </h3>
+                <button onclick="closeModal('settingsModal')" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <!-- تغيير اسم المستخدم وكلمة المرور -->
+            <form onsubmit="submitChangeCredentials(event)" class="space-y-3">
+                <h4 class="text-xs font-extrabold text-slate-700 flex items-center gap-1.5">
+                    <i class="fa-solid fa-shield-halved text-orange-500"></i>
+                    تغيير اسم المستخدم وكلمة المرور
+                </h4>
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 mb-1">اسم المستخدم الجديد</label>
+                    <input type="text" id="settingsUsernameInput" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-orange-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 mb-1">كلمة المرور الجديدة</label>
+                    <div class="relative">
+                        <input type="password" id="settingsPasswordInput" required class="w-full bg-slate-50 border border-slate-200 rounded-xl pl-10 pr-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-orange-500">
+                        <button type="button" onclick="togglePasswordVisibility('settingsPasswordInput', this)" class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 p-1">
+                            <i class="fa-regular fa-eye"></i>
+                        </button>
+                    </div>
+                </div>
+                <button type="submit" class="w-full bg-orange-600 hover:bg-orange-700 active:scale-[0.98] text-white font-bold py-3 rounded-xl shadow-md shadow-orange-200 transition text-sm">
+                    حفظ بيانات الدخول الجديدة
+                </button>
+            </form>
+
+            <!-- النسخ الاحتياطي واستعادة البيانات -->
+            <div class="space-y-2.5 pt-4 border-t border-slate-100">
+                <h4 class="text-xs font-extrabold text-slate-700 flex items-center gap-1.5">
+                    <i class="fa-solid fa-database text-blue-500"></i>
+                    النسخ الاحتياطي (حماية حساباتك)
+                </h4>
+                <div class="grid grid-cols-2 gap-2.5">
+                    <button type="button" onclick="exportBackupJSON()" class="bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 font-bold py-3 rounded-xl text-xs flex items-center justify-center gap-1.5 active:scale-95 transition">
+                        <i class="fa-solid fa-download"></i>
+                        تصدير نسخة (JSON)
+                    </button>
+                    <label class="bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 font-bold py-3 rounded-xl text-xs flex items-center justify-center gap-1.5 active:scale-95 transition cursor-pointer">
+                        <i class="fa-solid fa-upload"></i>
+                        استعادة نسخة
+                        <input type="file" accept="application/json,.json" class="hidden" onchange="importBackupJSON(event)">
+                    </label>
+                </div>
+            </div>
+
+            <!-- زر تسجيل الخروج -->
+            <div class="pt-2 border-t border-slate-100">
+                <button type="button" onclick="handleLogout()" class="w-full bg-slate-900 hover:bg-red-600 text-white font-bold py-3 rounded-xl text-sm flex items-center justify-center gap-2 transition">
+                    <i class="fa-solid fa-right-from-bracket"></i>
+                    قفل التطبيق وتسجيل الخروج
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- حاوية التنبيهات الخفيفة (Toast) -->
+    <div id="toastContainer" class="fixed top-20 left-1/2 -translate-x-1/2 z-[60] pointer-events-none w-[90%] max-w-sm space-y-2"></div>
+
+    <!-- ================= كود JavaScript لإدارة البيانات والمنطق ================= -->
+    <script>
+        // مفاتيح التخزين المحلي (localStorage)
+        const STORAGE_KEYS = {
+            workers: 'raafat_restaurant_workers_v1',
+            merchants: 'raafat_restaurant_merchants_v1',
+            logs: 'raafat_restaurant_logs_v1',
+            logo: 'raafat_restaurant_logo_v1',
+            auth: 'raafat_restaurant_auth_v1'
+        };
+
+        // الحالة العامة للتطبيق
+        let state = {
+            workers: [],
+            merchants: [],
+            logs: [],
+            auth: { username: 'rafat', password: '1234' },
+            currentLogFilter: 'all',
+            confirmCallback: null
+        };
+
+        // تشغيل التطبيق عند تحميل الصفحة
+        window.addEventListener('DOMContentLoaded', () => {
+            loadAllData();
+            displayTodayDate();
+            checkAuthSession();
+            renderAll();
+        });
+
+        // التحقق من حالة تسجيل الدخول الحالية
+        function checkAuthSession() {
+            const isLoggedIn = sessionStorage.getItem('raafat_logged_in') === '1';
+            const loginScreen = document.getElementById('loginScreen');
+            const appContainer = document.getElementById('app');
+            if (isLoggedIn) {
+                loginScreen.classList.add('hidden');
+                appContainer.classList.remove('hidden');
+            } else {
+                loginScreen.classList.remove('hidden');
+                appContainer.classList.add('hidden');
+            }
+        }
+
+        // معالجة تسجيل الدخول
+        function handleLoginSubmit(e) {
+            e.preventDefault();
+            const username = document.getElementById('loginUsernameInput').value.trim();
+            const password = document.getElementById('loginPasswordInput').value;
+            const errEl = document.getElementById('loginErrorMsg');
+
+            if (username === state.auth.username && password === state.auth.password) {
+                sessionStorage.setItem('raafat_logged_in', '1');
+                errEl.classList.add('hidden');
+                document.getElementById('loginPasswordInput').value = '';
+                checkAuthSession();
+                showToast('أهلاً بك يا معلم رأفت 👋', 'success');
+            } else {
+                errEl.classList.remove('hidden');
+            }
+        }
+
+        // تسجيل الخروج وقفل التطبيق
+        function handleLogout() {
+            sessionStorage.removeItem('raafat_logged_in');
+            closeModal('settingsModal');
+            checkAuthSession();
+        }
+
+        // إظهار / إخفاء كلمة المرور
+        function togglePasswordVisibility(inputId, btn) {
+            const input = document.getElementById(inputId);
+            const icon = btn.querySelector('i');
+            if (input.type === 'password') {
+                input.type = 'text';
+                icon.className = 'fa-regular fa-eye-slash';
+            } else {
+                input.type = 'password';
+                icon.className = 'fa-regular fa-eye';
+            }
+        }
+
+        // فتح نافذة الإعدادات
+        function openSettingsModal() {
+            document.getElementById('settingsUsernameInput').value = state.auth.username;
+            document.getElementById('settingsPasswordInput').value = state.auth.password;
+            openModal('settingsModal');
+        }
+
+        // حفظ اسم المستخدم وكلمة المرور الجدد
+        function submitChangeCredentials(e) {
+            e.preventDefault();
+            const newUsername = document.getElementById('settingsUsernameInput').value.trim();
+            const newPassword = document.getElementById('settingsPasswordInput').value;
+            if (!newUsername || !newPassword) return;
+
+            state.auth = { username: newUsername, password: newPassword };
+            saveData(STORAGE_KEYS.auth, state.auth);
+            closeModal('settingsModal');
+            showToast('تم تحديث بيانات الدخول بنجاح ✅', 'success');
+        }
+
+        // تصدير نسخة احتياطية JSON
+        function exportBackupJSON() {
+            const backup = {
+                app: 'مطعم رأفت',
+                exportedAt: new Date().toISOString(),
+                workers: state.workers,
+                merchants: state.merchants,
+                logs: state.logs,
+                logo: localStorage.getItem(STORAGE_KEYS.logo) || null,
+                auth: state.auth
+            };
+            const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            const dateStr = new Date().toISOString().slice(0, 10);
+            a.href = url;
+            a.download = `rafat-backup-${dateStr}.json`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast('تم تحميل النسخة الاحتياطية بنجاح 📦', 'success');
+        }
+
+        // استعادة نسخة احتياطية JSON
+        function importBackupJSON(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const data = JSON.parse(e.target.result);
+                    if (!Array.isArray(data.workers) || !Array.isArray(data.merchants)) {
+                        showToast('ملف النسخة الاحتياطية غير صالح', 'error');
+                        return;
+                    }
+                    state.workers = data.workers;
+                    state.merchants = data.merchants;
+                    state.logs = Array.isArray(data.logs) ? data.logs : [];
+                    if (data.auth && data.auth.username && data.auth.password) {
+                        state.auth = data.auth;
+                        saveData(STORAGE_KEYS.auth, state.auth);
+                    }
+                    if (data.logo) {
+                        localStorage.setItem(STORAGE_KEYS.logo, data.logo);
+                        applyLogo(data.logo);
+                    }
+                    saveData(STORAGE_KEYS.workers, state.workers);
+                    saveData(STORAGE_KEYS.merchants, state.merchants);
+                    saveData(STORAGE_KEYS.logs, state.logs);
+                    closeModal('settingsModal');
+                    renderAll();
+                    showToast('تمت استعادة البيانات بنجاح 🎉', 'success');
+                } catch (err) {
+                    showToast('تعذر قراءة الملف، تأكد أنه بصيغة JSON', 'error');
+                }
+            };
+            reader.readAsText(file);
+            event.target.value = '';
+        }
+
+        // جلب الوقت والتاريخ الدقيق لتسجيل العمليات تلقائياً
+        function getNowTimestamp() {
+            const now = new Date();
+            return {
+                iso: now.toISOString(),
+                date: now.toLocaleDateString('ar-EG', { day: '2-digit', month: '2-digit', year: 'numeric' }),
+                time: now.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit', hour12: true })
+            };
+        }
+
+        // تنسيق الأرقام بالجنيه
+        function formatMoney(num) {
+            return Number(num || 0).toLocaleString('en-US', { maximumFractionDigits: 2 });
+        }
+
+        // تحميل البيانات من localStorage
+        function loadAllData() {
+            try {
+                state.workers = JSON.parse(localStorage.getItem(STORAGE_KEYS.workers)) || [];
+                state.merchants = JSON.parse(localStorage.getItem(STORAGE_KEYS.merchants)) || [];
+                state.logs = JSON.parse(localStorage.getItem(STORAGE_KEYS.logs)) || [];
+                const savedAuth = JSON.parse(localStorage.getItem(STORAGE_KEYS.auth));
+                if (savedAuth && savedAuth.username && savedAuth.password) {
+                    state.auth = savedAuth;
+                }
+                const savedLogo = localStorage.getItem(STORAGE_KEYS.logo);
+                if (savedLogo) {
+                    applyLogo(savedLogo);
+                }
+            } catch (e) {
+                console.error('خطأ في قراءة البيانات:', e);
+            }
+        }
+
+        // حفظ البيانات في localStorage
+        function saveData(key, data) {
+            try {
+                localStorage.setItem(key, JSON.stringify(data));
+            } catch (e) {
+                showToast('المساحة ممتلئة، لم يتم الحفظ!', 'error');
+            }
+        }
+
+        // رفع وحفظ لوجو المطعم
+        function handleLogoUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            if (!file.type.startsWith('image/')) {
+                showToast('برجاء اختيار صورة صحيحة', 'error');
+                return;
+            }
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const dataUrl = e.target.result;
+                try {
+                    localStorage.setItem(STORAGE_KEYS.logo, dataUrl);
+                    applyLogo(dataUrl);
+                    showToast('تم حفظ لوجو مطعم رأفت بنجاح 🎉', 'success');
+                } catch (err) {
+                    showToast('حجم الصورة كبير جداً، اختر صورة أصغر', 'error');
+                }
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function applyLogo(src) {
+            const img = document.getElementById('restaurantLogoImg');
+            const icon = document.getElementById('defaultLogoIcon');
+            img.src = src;
+            img.classList.remove('hidden');
+            icon.classList.add('hidden');
+
+            const loginImg = document.getElementById('loginLogoImg');
+            const loginIcon = document.getElementById('loginDefaultIcon');
+            if (loginImg && loginIcon) {
+                loginImg.src = src;
+                loginImg.classList.remove('hidden');
+                loginIcon.classList.add('hidden');
+            }
+        }
+
+        // إضافة عملية جديدة إلى السجل التلقائي
+        function addLog(category, actionType, targetName, amount, note = '') {
+            const ts = getNowTimestamp();
+            const entry = {
+                id: 'log_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5),
+                category, // 'worker' or 'merchant'
+                actionType, // نص يصف العملية
+                targetName,
+                amount: Number(amount) || 0,
+                note,
+                date: ts.date,
+                time: ts.time,
+                iso: ts.iso
+            };
+            state.logs.unshift(entry); // الأحدث أولاً
+            saveData(STORAGE_KEYS.logs, state.logs);
+        }
+
+        // التبديل بين الأقسام (Bottom Nav)
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+            document.getElementById(`tab-${tabName}`).classList.remove('hidden');
+
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                btn.classList.remove('text-orange-600', 'font-bold');
+                btn.classList.add('text-slate-400', 'font-medium');
+            });
+            const activeBtn = document.getElementById(`nav-${tabName}`);
+            activeBtn.classList.remove('text-slate-400', 'font-medium');
+            activeBtn.classList.add('text-orange-600', 'font-bold');
+
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            renderAll();
+        }
+
+        // إعادة رسم كل الشاشات
+        function renderAll() {
+            renderHome();
+            renderWorkers();
+            renderMerchants();
+            renderLogs();
+        }
+
+        // ================= شاشة الرئيسية =================
+        function renderHome() {
+            const totalWorkersDue = state.workers.reduce((sum, w) => {
+                const net = (w.dailyWage * w.days) - w.deductions;
+                return sum + net;
+            }, 0);
+
+            const totalMerchantsDue = state.merchants.reduce((sum, m) => {
+                return sum + (m.totalInvoices - m.totalPaid);
+            }, 0);
+
+            document.getElementById('homeTotalWorkersDue').textContent = formatMoney(totalWorkersDue);
+            document.getElementById('homeWorkersCountBadge').textContent = `${state.workers.length} عامل`;
+            document.getElementById('homeTotalMerchantsDue').textContent = formatMoney(totalMerchantsDue);
+            document.getElementById('homeMerchantsCountBadge').textContent = `${state.merchants.length} تاجر`;
+            document.getElementById('homeGrandTotal').textContent = formatMoney(totalWorkersDue + totalMerchantsDue);
+
+            const recentContainer = document.getElementById('homeRecentLogs');
+            const recentLogs = state.logs.slice(0, 5);
+            if (recentLogs.length === 0) {
+                recentContainer.innerHTML = `<p class="text-center text-xs text-slate-400 py-4">لا توجد عمليات مسجلة بعد</p>`;
+                return;
+            }
+            recentContainer.innerHTML = recentLogs.map(log => createLogItemHTML(log, true)).join('');
+        }
+
+        // ================= منطق العمال =================
+        function openAddWorkerModal() {
+            document.getElementById('workerNameInput').value = '';
+            document.getElementById('workerRoleInput').value = '';
+            document.getElementById('workerDailyWageInput').value = '';
+            openModal('addWorkerModal');
+        }
+
+        function submitAddWorker(e) {
+            e.preventDefault();
+            const name = document.getElementById('workerNameInput').value.trim();
+            const role = document.getElementById('workerRoleInput').value.trim() || 'عامل';
+            const dailyWage = parseFloat(document.getElementById('workerDailyWageInput').value);
+
+            if (!name || isNaN(dailyWage) || dailyWage <= 0) return;
+
+            const worker = {
+                id: 'w_' + Date.now(),
+                name,
+                role,
+                dailyWage,
+                days: 0,
+                deductions: 0
+            };
+
+            state.workers.unshift(worker);
+            saveData(STORAGE_KEYS.workers, state.workers);
+            addLog('worker', 'إضافة عامل', name, dailyWage, `الوظيفة: ${role} - اليومية: ${dailyWage} ج.م`);
+
+            closeModal('addWorkerModal');
+            renderAll();
+            showToast(`تمت إضافة العامل "${name}" بنجاح`, 'success');
+        }
+
+        function changeWorkerDays(id, delta) {
+            const worker = state.workers.find(w => w.id === id);
+            if (!worker) return;
+            if (worker.days + delta < 0) return;
+
+            worker.days += delta;
+            saveData(STORAGE_KEYS.workers, state.workers);
+
+            if (delta > 0) {
+                addLog('worker', 'تسجيل يوم عمل', worker.name, worker.dailyWage, `إجمالي الأيام: ${worker.days}`);
+                showToast(`تم تسجيل يوم عمل لـ ${worker.name}`, 'success');
+            } else {
+                addLog('worker', 'تعديل أيام عمل', worker.name, -worker.dailyWage, `تم خصم يوم - الإجمالي: ${worker.days}`);
+                showToast(`تم تقليل يوم عمل لـ ${worker.name}`, 'info');
+            }
+            renderAll();
+        }
+
+        function openWorkerDeductionModal(id) {
+            const worker = state.workers.find(w => w.id === id);
+            if (!worker) return;
+            document.getElementById('deductionWorkerId').value = id;
+            document.getElementById('deductionWorkerName').textContent = `العامل: ${worker.name}`;
+            document.getElementById('deductionAmountInput').value = '';
+            document.getElementById('deductionReasonInput').value = '';
+            openModal('workerDeductionModal');
+        }
+
+        function submitWorkerDeduction(e) {
+            e.preventDefault();
+            const id = document.getElementById('deductionWorkerId').value;
+            const amount = parseFloat(document.getElementById('deductionAmountInput').value);
+            const reason = document.getElementById('deductionReasonInput').value.trim();
+            const type = document.querySelector('input[name="deductionType"]:checked').value;
+
+            const worker = state.workers.find(w => w.id === id);
+            if (!worker || isNaN(amount) || amount <= 0) return;
+
+            worker.deductions += amount;
+            saveData(STORAGE_KEYS.workers, state.workers);
+            addLog('worker', `${type} عامل`, worker.name, amount, reason || `تم تسجيل ${type}`);
+
+            closeModal('workerDeductionModal');
+            renderAll();
+            showToast(`تم تسجيل ${type} بقيمة ${amount} ج.م على ${worker.name}`, 'warning');
+        }
+
+        function requestSettleWorker(id) {
+            const worker = state.workers.find(w => w.id === id);
+            if (!worker) return;
+            const net = (worker.dailyWage * worker.days) - worker.deductions;
+
+            openConfirm(
+                'صرف المرتب وتصفية الحساب',
+                `هل تريد صرف مبلغ (${formatMoney(net)} ج.م) للعامل "${worker.name}" وتصفير عداد الأيام والخصومات؟`,
+                () => {
+                    addLog('worker', 'صرف مرتب وتصفية', worker.name, net, `عن ${worker.days} يوم عمل (خصومات: ${worker.deductions})`);
+                    worker.days = 0;
+                    worker.deductions = 0;
+                    saveData(STORAGE_KEYS.workers, state.workers);
+                    renderAll();
+                    showToast(`تم تصفية حساب ${worker.name} بنجاح`, 'success');
+                }
+            );
+        }
+
+        function requestDeleteWorker(id) {
+            const worker = state.workers.find(w => w.id === id);
+            if (!worker) return;
+            openConfirm(
+                'حذف عامل',
+                `هل أنت متأكد من حذف العامل "${worker.name}"؟`,
+                () => {
+                    state.workers = state.workers.filter(w => w.id !== id);
+                    saveData(STORAGE_KEYS.workers, state.workers);
+                    addLog('worker', 'حذف عامل', worker.name, 0, 'تمت إزالته من القائمة');
+                    renderAll();
+                    showToast(`تم حذف العامل ${worker.name}`, 'info');
+                }
+            );
+        }
+
+        function renderWorkers() {
+            const container = document.getElementById('workersListContainer');
+            if (state.workers.length === 0) {
+                container.innerHTML = `
+                    <div class="bg-white rounded-2xl p-8 text-center border border-dashed border-slate-300">
+                        <i class="fa-solid fa-users text-4xl text-slate-300 mb-3"></i>
+                        <p class="text-sm font-bold text-slate-600">لا يوجد عمال مضافين حالياً</p>
+                        <p class="text-xs text-slate-400 mt-1">اضغط على "عامل جديد" للبدء</p>
+                    </div>`;
+                return;
+            }
+
+            container.innerHTML = state.workers.map(w => {
+                const gross = w.dailyWage * w.days;
+                const net = gross - w.deductions;
+                return `
+                <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-3">
+                    <div class="flex items-start justify-between">
+                        <div class="flex items-center gap-3">
+                            <div class="w-11 h-11 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center font-extrabold text-lg">
+                                ${w.name.charAt(0)}
+                            </div>
+                            <div>
+                                <h3 class="text-sm font-extrabold text-slate-800">${w.name}</h3>
+                                <p class="text-xs text-slate-400 font-medium">${w.role} • اليومية: <span class="text-slate-700 font-bold">${formatMoney(w.dailyWage)} ج.م</span></p>
+                            </div>
+                        </div>
+                        <button onclick="requestDeleteWorker('${w.id}')" class="w-8 h-8 rounded-lg text-slate-300 hover:text-red-500 hover:bg-red-50 transition flex items-center justify-center">
+                            <i class="fa-regular fa-trash-can text-sm"></i>
+                        </button>
+                    </div>
+
+                    <!-- إحصائيات العامل -->
+                    <div class="grid grid-cols-3 gap-2 bg-slate-50 rounded-xl p-2.5 text-center">
+                        <div>
+                            <p class="text-[10px] text-slate-400 font-bold">أيام العمل</p>
+                            <p class="text-sm font-extrabold text-slate-800">${w.days}</p>
+                        </div>
+                        <div class="border-x border-slate-200">
+                            <p class="text-[10px] text-slate-400 font-bold">الخصومات/السلف</p>
+                            <p class="text-sm font-extrabold text-red-600">${formatMoney(w.deductions)}</p>
+                        </div>
+                        <div>
+                            <p class="text-[10px] text-slate-400 font-bold">صافي المستحق</p>
+                            <p class="text-sm font-extrabold ${net >= 0 ? 'text-blue-600' : 'text-red-600'}">${formatMoney(net)} ج.م</p>
+                        </div>
+                    </div>
+
+                    <!-- أزرار التحكم السريعة للعامل -->
+                    <div class="grid grid-cols-2 gap-2">
+                        <div class="flex items-center bg-blue-50 rounded-xl p-1 gap-1">
+                            <button onclick="changeWorkerDays('${w.id}', 1)" class="flex-1 bg-blue-600 hover:bg-blue-700 active:scale-95 text-white py-2 rounded-lg text-xs font-bold transition flex items-center justify-center gap-1">
+                                <i class="fa-solid fa-plus"></i> يوم
+                            </button>
+                            <button onclick="changeWorkerDays('${w.id}', -1)" class="w-9 bg-white text-blue-600 py-2 rounded-lg text-xs font-bold border border-blue-200 active:scale-95 transition">
+                                <i class="fa-solid fa-minus"></i>
+                            </button>
+                        </div>
+                        <button onclick="openWorkerDeductionModal('${w.id}')" class="bg-red-50 hover:bg-red-100 text-red-600 active:scale-95 py-2.5 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 border border-red-100">
+                            <i class="fa-solid fa-scissors"></i> خصم / سلفة
+                        </button>
+                    </div>
+                    <button onclick="requestSettleWorker('${w.id}')" class="w-full bg-slate-800 hover:bg-slate-900 active:scale-[0.98] text-white py-2.5 rounded-xl text-xs font-bold transition flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-money-bill-wave text-emerald-400"></i>
+                        صرف المرتب وتصفية الحساب (${formatMoney(net)} ج.م)
+                    </button>
+                </div>`;
+            }).join('');
+        }
+
+        // ================= منطق التجار =================
+        function openAddMerchantModal() {
+            document.getElementById('merchantNameInput').value = '';
+            document.getElementById('merchantCategoryInput').value = '';
+            document.getElementById('merchantInitialDebtInput').value = '0';
+            openModal('addMerchantModal');
+        }
+
+        function submitAddMerchant(e) {
+            e.preventDefault();
+            const name = document.getElementById('merchantNameInput').value.trim();
+            const category = document.getElementById('merchantCategoryInput').value.trim() || 'مورد عام';
+            const initialDebt = parseFloat(document.getElementById('merchantInitialDebtInput').value) || 0;
+
+            if (!name) return;
+
+            const merchant = {
+                id: 'm_' + Date.now(),
+                name,
+                category,
+                totalInvoices: initialDebt,
+                totalPaid: 0
+            };
+
+            state.merchants.unshift(merchant);
+            saveData(STORAGE_KEYS.merchants, state.merchants);
+            addLog('merchant', 'إضافة تاجر', name, initialDebt, initialDebt > 0 ? `رصيد ابتدائي: ${initialDebt} ج.م` : `نوع البضاعة: ${category}`);
+
+            closeModal('addMerchantModal');
+            renderAll();
+            showToast(`تمت إضافة التاجر "${name}" بنجاح`, 'success');
+        }
+
+        function openMerchantActionModal(id, type) {
+            const merchant = state.merchants.find(m => m.id === id);
+            if (!merchant) return;
+
+            document.getElementById('merchantActionId').value = id;
+            document.getElementById('merchantActionType').value = type;
+            document.getElementById('merchantActionAmountInput').value = '';
+            document.getElementById('merchantActionNoteInput').value = '';
+
+            const title = document.getElementById('merchantActionTitle');
+            const subtitle = document.getElementById('merchantActionSubtitle');
+            const btn = document.getElementById('merchantActionSubmitBtn');
+
+            if (type === 'invoice') {
+                title.innerHTML = `<i class="fa-solid fa-file-invoice text-amber-600 ml-1"></i> تسجيل بضاعة / فاتورة جديدة`;
+                subtitle.textContent = `التاجر: ${merchant.name}`;
+                btn.className = 'w-full bg-amber-500 hover:bg-amber-600 active:scale-[0.98] text-white font-bold py-3.5 rounded-xl shadow-lg shadow-amber-200 transition mt-2';
+                btn.textContent = 'إضافة المبلغ لحساب التاجر';
+            } else {
+                const remaining = merchant.totalInvoices - merchant.totalPaid;
+                title.innerHTML = `<i class="fa-solid fa-hand-holding-dollar text-emerald-600 ml-1"></i> دفع فلوس للتاجر`;
+                subtitle.textContent = `التاجر: ${merchant.name} (المتبقي: ${formatMoney(remaining)} ج.م)`;
+                btn.className = 'w-full bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white font-bold py-3.5 rounded-xl shadow-lg shadow-emerald-200 transition mt-2';
+                btn.textContent = 'تأكيد الدفع والخصم تلقائياً';
+            }
+
+            openModal('merchantActionModal');
+        }
+
+        function submitMerchantAction(e) {
+            e.preventDefault();
+            const id = document.getElementById('merchantActionId').value;
+            const type = document.getElementById('merchantActionType').value;
+            const amount = parseFloat(document.getElementById('merchantActionAmountInput').value);
+            const note = document.getElementById('merchantActionNoteInput').value.trim();
+
+            const merchant = state.merchants.find(m => m.id === id);
+            if (!merchant || isNaN(amount) || amount <= 0) return;
+
+            if (type === 'invoice') {
+                merchant.totalInvoices += amount;
+                addLog('merchant', 'فاتورة جديدة', merchant.name, amount, note || 'بضاعة جديدة');
+                showToast(`تمت إضافة فاتورة بقيمة ${formatMoney(amount)} ج.م`, 'warning');
+            } else {
+                merchant.totalPaid += amount;
+                const rem = merchant.totalInvoices - merchant.totalPaid;
+                addLog('merchant', 'دفع مبلغ لتاجر', merchant.name, amount, (note ? note + ' - ' : '') + `المتبقي: ${formatMoney(rem)} ج.م`);
+                showToast(`تم دفع ${formatMoney(amount)} ج.م وخصمها تلقائياً`, 'success');
+            }
+
+            saveData(STORAGE_KEYS.merchants, state.merchants);
+            closeModal('merchantActionModal');
+            renderAll();
+        }
+
+        function requestDeleteMerchant(id) {
+            const merchant = state.merchants.find(m => m.id === id);
+            if (!merchant) return;
+            openConfirm(
+                'حذف تاجر',
+                `هل أنت متأكد من حذف التاجر "${merchant.name}"؟`,
+                () => {
+                    state.merchants = state.merchants.filter(m => m.id !== id);
+                    saveData(STORAGE_KEYS.merchants, state.merchants);
+                    addLog('merchant', 'حذف تاجر', merchant.name, 0, 'تمت إزالته من القائمة');
+                    renderAll();
+                    showToast(`تم حذف التاجر ${merchant.name}`, 'info');
+                }
+            );
+        }
+
+        function renderMerchants() {
+            const container = document.getElementById('merchantsListContainer');
+            if (state.merchants.length === 0) {
+                container.innerHTML = `
+                    <div class="bg-white rounded-2xl p-8 text-center border border-dashed border-slate-300">
+                        <i class="fa-solid fa-truck-field text-4xl text-slate-300 mb-3"></i>
+                        <p class="text-sm font-bold text-slate-600">لا يوجد تجار مضافين حالياً</p>
+                        <p class="text-xs text-slate-400 mt-1">اضغط على "تاجر جديد" للبدء</p>
+                    </div>`;
+                return;
+            }
+
+            container.innerHTML = state.merchants.map(m => {
+                const remaining = m.totalInvoices - m.totalPaid;
+                return `
+                <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-3">
+                    <div class="flex items-start justify-between">
+                        <div class="flex items-center gap-3">
+                            <div class="w-11 h-11 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center font-extrabold text-lg">
+                                <i class="fa-solid fa-shop text-base"></i>
+                            </div>
+                            <div>
+                                <h3 class="text-sm font-extrabold text-slate-800">${m.name}</h3>
+                                <p class="text-xs text-slate-400 font-medium">${m.category}</p>
+                            </div>
+                        </div>
+                        <button onclick="requestDeleteMerchant('${m.id}')" class="w-8 h-8 rounded-lg text-slate-300 hover:text-red-500 hover:bg-red-50 transition flex items-center justify-center">
+                            <i class="fa-regular fa-trash-can text-sm"></i>
+                        </button>
+                    </div>
+
+                    <!-- إحصائيات التاجر -->
+                    <div class="grid grid-cols-3 gap-2 bg-slate-50 rounded-xl p-2.5 text-center">
+                        <div>
+                            <p class="text-[10px] text-slate-400 font-bold">إجمالي الفواتير</p>
+                            <p class="text-sm font-extrabold text-slate-800">${formatMoney(m.totalInvoices)}</p>
+                        </div>
+                        <div class="border-x border-slate-200">
+                            <p class="text-[10px] text-slate-400 font-bold">إجمالي المدفوع</p>
+                            <p class="text-sm font-extrabold text-emerald-600">${formatMoney(m.totalPaid)}</p>
+                        </div>
+                        <div>
+                            <p class="text-[10px] text-slate-400 font-bold">المتبقي للتاجر</p>
+                            <p class="text-sm font-extrabold ${remaining > 0 ? 'text-red-600' : 'text-emerald-600'}">${formatMoney(remaining)} ج.م</p>
+                        </div>
+                    </div>
+
+                    <!-- أزرار التحكم للتاجر -->
+                    <div class="grid grid-cols-2 gap-2">
+                        <button onclick="openMerchantActionModal('${m.id}', 'invoice')" class="bg-amber-50 hover:bg-amber-100 text-amber-700 active:scale-95 py-2.5 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 border border-amber-200">
+                            <i class="fa-solid fa-plus"></i> بضاعة / فاتورة
+                        </button>
+                        <button onclick="openMerchantActionModal('${m.id}', 'pay')" class="bg-emerald-600 hover:bg-emerald-700 text-white active:scale-95 py-2.5 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 shadow-md shadow-emerald-200">
+                            <i class="fa-solid fa-hand-holding-dollar"></i> دفع فلوس
+                        </button>
+                    </div>
+                </div>`;
+            }).join('');
+        }
+
+        // ================= منطق السجل =================
+        function setLogFilter(filter) {
+            state.currentLogFilter = filter;
+            document.querySelectorAll('.log-filter-btn').forEach(btn => {
+                btn.className = 'log-filter-btn flex-1 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 transition';
+            });
+            document.getElementById(`filter-${filter}`).className = 'log-filter-btn flex-1 py-2 rounded-xl text-xs font-bold bg-orange-600 text-white transition';
+            renderLogs();
+        }
+
+        function createLogItemHTML(log, compact = false) {
+            const isWorker = log.category === 'worker';
+            const badgeColor = isWorker ? 'bg-blue-50 text-blue-600' : 'bg-emerald-50 text-emerald-600';
+            const icon = isWorker ? 'fa-user' : 'fa-store';
+
+            return `
+            <div class="bg-white rounded-2xl ${compact ? 'p-2.5 border border-slate-100' : 'p-3.5 shadow-sm border border-slate-100'} flex items-center justify-between gap-3">
+                <div class="flex items-center gap-3 min-w-0">
+                    <div class="w-10 h-10 rounded-xl ${badgeColor} flex items-center justify-center shrink-0">
+                        <i class="fa-solid ${icon} text-sm"></i>
+                    </div>
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-1.5 flex-wrap">
+                            <span class="text-xs font-extrabold text-slate-800 truncate">${log.actionType}</span>
+                            <span class="text-[11px] font-bold text-slate-500">• ${log.targetName}</span>
+                        </div>
+                        ${log.note ? `<p class="text-[11px] text-slate-400 truncate mt-0.5">${log.note}</p>` : ''}
+                        <p class="text-[10px] text-slate-400 mt-1 flex items-center gap-1.5">
+                            <span><i class="fa-regular fa-calendar ml-0.5"></i>${log.date}</span>
+                            <span><i class="fa-regular fa-clock ml-0.5"></i>${log.time}</span>
+                        </p>
+                    </div>
+                </div>
+                ${log.amount !== 0 ? `<div class="shrink-0 text-left">
+                    <span class="text-sm font-extrabold text-slate-800">${formatMoney(Math.abs(log.amount))}</span>
+                    <span class="text-[10px] text-slate-400 block">ج.م</span>
+                </div>` : ''}
+            </div>`;
+        }
+
+        function renderLogs() {
+            const container = document.getElementById('logsListContainer');
+            const query = (document.getElementById('logSearchInput')?.value || '').trim().toLowerCase();
+
+            const filtered = state.logs.filter(log => {
+                const matchesFilter = state.currentLogFilter === 'all' || log.category === state.currentLogFilter;
+                const matchesSearch = !query ||
+                    log.targetName.toLowerCase().includes(query) ||
+                    log.actionType.toLowerCase().includes(query) ||
+                    (log.note && log.note.toLowerCase().includes(query));
+                return matchesFilter && matchesSearch;
+            });
+
+            if (filtered.length === 0) {
+                container.innerHTML = `<div class="bg-white rounded-2xl p-8 text-center border border-dashed border-slate-300 text-xs text-slate-400 font-bold">لا توجد نتائج مطابقة في السجل</div>`;
+                return;
+            }
+
+            container.innerHTML = filtered.map(log => createLogItemHTML(log)).join('');
+        }
+
+        function requestClearLogs() {
+            if (state.logs.length === 0) {
+                showToast('السجل فارغ بالفعل', 'info');
+                return;
+            }
+            openConfirm('مسح سجل العمليات', 'هل أنت متأكد من مسح جميع سجلات العمليات القديمة؟ (لن يؤثر ذلك على أرصدة العمال والتجار)', () => {
+                state.logs = [];
+                saveData(STORAGE_KEYS.logs, state.logs);
+                renderAll();
+                showToast('تم مسح السجل بنجاح', 'info');
+            });
+        }
+
+        // نسخ ملخص الحسابات إلى الحافظة
+        function copySummaryToClipboard() {
+            const workersTotal = state.workers.reduce((s, w) => s + ((w.dailyWage * w.days) - w.deductions), 0);
+            const merchantsTotal = state.merchants.reduce((s, m) => s + (m.totalInvoices - m.totalPaid), 0);
+            const ts = getNowTimestamp();
+
+            let text = `📊 ملخص حسابات مطعم رأفت\nالتاريخ: ${ts.date} - ${ts.time}\n\n`;
+            text += `👷 العمال (${state.workers.length}) - إجمالي المستحق: ${formatMoney(workersTotal)} ج.م\n`;
+            state.workers.forEach(w => {
+                const net = (w.dailyWage * w.days) - w.deductions;
+                text += `- ${w.name}: ${formatMoney(net)} ج.م (${w.days} يوم، خصم ${w.deductions})\n`;
+            });
+            text += `\n🚚 التجار (${state.merchants.length}) - إجمالي المتبقي: ${formatMoney(merchantsTotal)} ج.م\n`;
+            state.merchants.forEach(m => {
+                const rem = m.totalInvoices - m.totalPaid;
+                text += `- ${m.name}: متبقي ${formatMoney(rem)} ج.م\n`;
+            });
+
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            document.body.appendChild(textarea);
+            textarea.select();
+            try {
+                document.execCommand('copy');
+                showToast('تم نسخ ملخص الحسابات بنجاح 📋', 'success');
+            } catch (e) {
+                showToast('تعذر النسخ', 'error');
+            }
+            document.body.removeChild(textarea);
+        }
+
+        // ================= دوال المودال والتنبيهات =================
+        function openModal(id) {
+            const el = document.getElementById(id);
+            el.classList.remove('hidden');
+            el.classList.add('flex');
+        }
+
+        function closeModal(id) {
+            const el = document.getElementById(id);
+            el.classList.add('hidden');
+            el.classList.remove('flex');
+        }
+
+        function openConfirm(title, message, onConfirm) {
+            document.getElementById('confirmTitle').textContent = title;
+            document.getElementById('confirmMessage').textContent = message;
+            const okBtn = document.getElementById('confirmOkBtn');
+            okBtn.onclick = () => {
+                closeModal('confirmModal');
+                onConfirm();
+            };
+            openModal('confirmModal');
+        }
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toastContainer');
+            const colors = {
+                success: 'bg-emerald-600 text-white',
+                error: 'bg-red-600 text-white',
+                warning: 'bg-amber-500 text-white',
+                info: 'bg-slate-800 text-white'
+            };
+            const toast = document.createElement('div');
+            toast.className = `${colors[type]} px-4 py-3 rounded-2xl shadow-lg text-xs font-bold text-center transition-all duration-300 transform translate-y-2 opacity-0`;
+            toast.textContent = message;
+            container.appendChild(toast);
+
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', '-translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 2600);
+        }
+    </script>
+</body>
+</html>
